@@ -13,8 +13,8 @@ MODELO_CONTEXTUAL = "bertin-project/bertin-roberta-base-spanish"
 MAX_TOKENS_ROBERTA = 512
 BATCH_SIZE_ROBERTA = 8
 # ======================= E3: PRIMERA ITERACION =======================
-# La carpeta de salida del E3 se puede cambiar con la variable de entorno E3_SALIDA. ejecutar_todo.py la usa
-# para que la PRUEBA DE HUMO escriba en "resultados_e3_rapido" y no pise los resultados reales.
+# La carpeta de salida del E3 se puede cambiar con la variable de entorno E3_SALIDA.
+# main.py la usa para que la prueba de humo no pise los resultados reales.
 CARPETA_E3 = Path(os.environ.get("E3_SALIDA", "resultados_e3"))
 
 # --- Fase 1 (palabras complejas) con shallow learning: rejilla de hiper-parametros ---
