@@ -1,7 +1,7 @@
 """
-E4 - Fase 3 (simplificacion) con un Transformer: Salamandra-7B-instruct (BSC-LT).
+E4 - Fase 3 (simplificacion) con un Transformer: Llama 3.1 8B Instruct (Meta).
 
-Salamandra es un modelo de lenguaje "decoder-only" (como Llama): no tiene encoder y decoder separados,
+Llama es un modelo de lenguaje "decoder-only": no tiene encoder y decoder separados,
 sino que recibe un prompt y continua escribiendo. Por eso la tarea de simplificacion se plantea asi:
     prompt = instruccion + texto juridico original   ->   el modelo escribe el texto en lenguaje claro
 
@@ -13,7 +13,9 @@ Se evaluan tres modos, de menos a mas esfuerzo, sobre los MISMOS train/val/test 
 
 Metricas: BLEU (sacrebleu, igual que en la E3), conservacion de cifras y de entidades, y longitud.
 """
+import os
 import re
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
@@ -24,9 +26,12 @@ from sklearn.metrics.pairwise import linear_kernel
 from transformers import (AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig,
                           Trainer, TrainingArguments, set_seed)
 
-from config import CARPETA_SALIDA
+# Carpeta de resultados de la E4. El orquestador (main.py) la cambia con E4_SALIDA en la prueba de humo.
+SALIDA_E4 = Path(os.environ.get("E4_SALIDA", "resultados_e4"))
 
-MODELO_HF = "BSC-LT/salamandra-7b-instruct"
+# Modelo "gated": hay que aceptar la licencia en su pagina de HuggingFace e iniciar sesion con un token
+# (huggingface-cli login, o notebook_login() en Colab). Alternativa mas ligera: meta-llama/Llama-3.2-3B-Instruct
+MODELO_HF = "meta-llama/Llama-3.1-8B-Instruct"
 
 # Instruccion que recibe el modelo. Insiste en no tocar los datos, porque en un texto juridico
 # inventar o perder una cifra es un error grave (lo vimos en la E3 con las metricas de cifras/entidades).
@@ -43,12 +48,14 @@ PROMPT_SISTEMA = (
 # --------------------------------------------------------------------------------------------------
 def cargar_modelo(nombre=MODELO_HF, cuantizar=True):
     """Carga tokenizador y modelo.
-    Un modelo de 7B en fp16 ocupa unos 15 GB: no cabe en una T4 de Colab (16 GB) con margen para generar.
+    Un modelo de 8B en fp16 ocupa unos 16 GB: no cabe en una T4 de Colab (16 GB) con margen para generar.
     Con cuantizar=True se carga en 4 bits (NF4, ~5 GB), con una perdida de calidad pequena."""
     tok = AutoTokenizer.from_pretrained(nombre)
     tok.padding_side = "left"          # para generar en lotes hay que rellenar por la izquierda
     if tok.pad_token is None:
-        tok.pad_token = tok.eos_token
+        # Llama no trae token de relleno: se usa el reservado para ello si existe, y si no, el de fin de texto
+        pad = "<|finetune_right_pad_id|>"
+        tok.pad_token = pad if pad in tok.get_vocab() else tok.eos_token
 
     kw = {"device_map": "auto"}
     if cuantizar:
@@ -159,7 +166,7 @@ def evaluar(preds, refs, fuentes, nlp):
 # 5. Fine-tuning ligero (QLoRA)
 # --------------------------------------------------------------------------------------------------
 def entrenar_lora(model, tok, train, epocas=1, semilla=123, cuantizado=True, max_len=768):
-    """Ajusta Salamandra con LoRA: no se tocan los 7B de pesos, solo se entrenan unas matrices pequenas
+    """Ajusta Llama con LoRA: no se tocan los 8B de pesos, solo se entrenan unas matrices pequenas
     (adaptadores) anadidas a las capas de atencion. Asi cabe en una GPU de 16 GB.
     El modelo aprende pares (prompt -> simplificacion); la perdida se calcula SOLO sobre la respuesta."""
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
@@ -197,7 +204,7 @@ def entrenar_lora(model, tok, train, epocas=1, semilla=123, cuantizado=True, max
         return {"input_ids": torch.tensor(ids), "attention_mask": torch.tensor(att), "labels": torch.tensor(lab)}
 
     args = TrainingArguments(
-        output_dir=str(CARPETA_SALIDA / "lora_tmp"),
+        output_dir=str(SALIDA_E4 / "lora_tmp"),
         per_device_train_batch_size=2, gradient_accumulation_steps=8,   # lote efectivo de 16
         num_train_epochs=epocas, learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.03,
         fp16=True, gradient_checkpointing=True, optim="paged_adamw_8bit" if cuantizado else "adamw_torch",
@@ -211,7 +218,7 @@ def entrenar_lora(model, tok, train, epocas=1, semilla=123, cuantizado=True, max
         pass
     model.config.use_cache = True
     model.eval()
-    model.save_pretrained(str(CARPETA_SALIDA / "lora_salamandra"))
+    model.save_pretrained(str(SALIDA_E4 / "lora_llama"))
     return model
 
 
@@ -219,17 +226,20 @@ def entrenar_lora(model, tok, train, epocas=1, semilla=123, cuantizado=True, max
 # 6. Funcion principal de la Fase 3 con Transformer
 # --------------------------------------------------------------------------------------------------
 def ejecutar_fase3_transformer(train, val, test, nlp, modos=("zero", "few"), n_val=100, n_test=0,
-                               n_train=0, epocas_lora=1, batch_gen=8, cuantizar=True, semilla=123):
+                               n_train=0, epocas_lora=1, batch_gen=8, cuantizar=True, semilla=123,
+                               modelo_hf=MODELO_HF):
     """Ejecuta los modos pedidos y devuelve una lista de diccionarios (una fila de tabla por modo).
-    n_val / n_test / n_train = 0 significa 'usar todo'. Con un LLM de 7B generar 615 textos es lento, asi que
+    n_val / n_test / n_train = 0 significa 'usar todo'. Con un LLM de 8B generar 615 textos es lento, asi que
     se puede evaluar sobre los primeros N (siempre los mismos, por lo que la comparacion es reproducible)."""
+    SALIDA_E4.mkdir(parents=True, exist_ok=True)
     set_seed(semilla)
     val_s = val.head(n_val) if n_val else val
     test_s = test.head(n_test) if n_test else test
     train_s = train.head(n_train) if n_train else train
     print(f"[E4] val={len(val_s)} test={len(test_s)} train(para few/lora)={len(train_s)} | modos={list(modos)}")
 
-    tok, model = cargar_modelo(cuantizar=cuantizar)
+    tok, model = cargar_modelo(nombre=modelo_hf, cuantizar=cuantizar)
+    corto = modelo_hf.split("/")[-1]                      # p. ej. Llama-3.1-8B-Instruct
     selector = SelectorEjemplos(train_s, k=3) if "few" in modos else None
     filas = []
 
@@ -243,9 +253,9 @@ def ejecutar_fase3_transformer(train, val, test, nlp, modos=("zero", "few"), n_v
             res[nombre] = evaluar(preds, refs, fuentes, nlp)
             pd.DataFrame({"document_id": df["document_id"].values, "original": fuentes,
                           "referencia": refs, "prediccion": preds}
-                         ).to_csv(CARPETA_SALIDA / f"preds_salamandra_{modo}_{nombre}.csv", index=False)
+                         ).to_csv(SALIDA_E4 / f"preds_{corto}_{modo}_{nombre}.csv", index=False)
         filas.append({
-            "modelo": f"Salamandra-7B-instruct ({modo})", "familia": "Transformer (decoder-only)",
+            "modelo": f"{corto} ({modo})", "familia": "Transformer (decoder-only)",
             "representacion": {"zero": "prompt", "few": "prompt + 3 ejemplos", "lora": "QLoRA"}[modo],
             "bleu_val": res["val"]["bleu"], "bleu_test": res["test"]["bleu"],
             "cifras_pct": res["test"]["cifras_pct"], "entidades_pct": res["test"]["entidades_pct"],
@@ -261,16 +271,3 @@ def ejecutar_fase3_transformer(train, val, test, nlp, modos=("zero", "few"), n_v
         model = entrenar_lora(model, tok, train_s, epocas=epocas_lora, semilla=semilla, cuantizado=cuantizar)
         correr("lora", mensajes_zero)
     return filas
-
-
-
-'''
-# 1) Prueba de humo (pocos textos): comprobad que todo corre
-python main.py --solo-e4 --rapido --modos zero few lora
-
-# 2) Zero-shot y few-shot sobre todo el test
-python main.py --solo-e4 --modos zero few
-
-# 3) Fine-tuning (lento): empezad con un subconjunto
-python main.py --solo-e4 --modos lora --n-train 1000 --n-test 200
-'''

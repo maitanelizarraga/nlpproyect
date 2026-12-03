@@ -13,11 +13,14 @@ tal cual, "zero-shot". Por eso no hay BLEU/ROUGE contra una referencia; se evalu
   - una LINEA BASE sencilla (la primera frase del original) para comparar;
   - una hoja CSV para evaluacion humana de una muestra.
 """
+import os
 import re
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from config import CARPETA_SALIDA
+# Carpeta de resultados de la E4. El orquestador (main.py) la cambia con E4_SALIDA en la prueba de humo.
+SALIDA_E4 = Path(os.environ.get("E4_SALIDA", "resultados_e4"))
 
 MODELO_RESUMEN = "csebuetnlp/mT5_multilingual_XLSum"
 
@@ -202,6 +205,7 @@ def ejecutar_resumen_mt5(test, nlp, n=0, n_humana=30, batch_size=16, modelo=MODE
        resumenes_mt5.csv               -> original, resumen mT5, resumen de la linea base y la simplificacion de referencia
        evaluacion_humana_resumenes.csv -> hoja para puntuar a mano una muestra (fidelidad/claridad/utilidad 1-5)
     n = 0 usa todo el test. Devuelve las filas de resultados (mT5 y linea base)."""
+    SALIDA_E4.mkdir(parents=True, exist_ok=True)
     sub = test.head(n) if n else test
     fuentes = sub["question"].astype(str).tolist()
     print(f"[Resumen] {len(fuentes)} textos de test con {modelo}")
@@ -213,7 +217,7 @@ def ejecutar_resumen_mt5(test, nlp, n=0, n_humana=30, batch_size=16, modelo=MODE
     pd.DataFrame({"document_id": sub["document_id"].astype(str).values, "original": fuentes,
                   "resumen_mt5": res_mt5, "resumen_primera_frase": res_base,
                   "simplificado_referencia": sub["answer"].astype(str).values}
-                 ).to_csv(CARPETA_SALIDA / "resumenes_mt5.csv", index=False, encoding="utf-8-sig")
+                 ).to_csv(SALIDA_E4 / "resumenes_mt5.csv", index=False, encoding="utf-8-sig")
 
     # Hoja de evaluacion humana: muestra fija (semilla) para que las dos evaluadoras puntuen lo mismo
     rng = np.random.RandomState(semilla)
@@ -221,7 +225,7 @@ def ejecutar_resumen_mt5(test, nlp, n=0, n_humana=30, batch_size=16, modelo=MODE
     pd.DataFrame({"document_id": [str(sub["document_id"].iloc[i]) for i in idx],
                   "original": [fuentes[i] for i in idx], "resumen_mt5": [res_mt5[i] for i in idx],
                   "fidelidad_1_5": "", "claridad_1_5": "", "utilidad_1_5": "", "comentarios": ""}
-                 ).to_csv(CARPETA_SALIDA / "evaluacion_humana_resumenes.csv", index=False, encoding="utf-8-sig")
+                 ).to_csv(SALIDA_E4 / "evaluacion_humana_resumenes.csv", index=False, encoding="utf-8-sig")
 
     filas = []
     for nombre, salidas in ((f"{modelo.split('/')[-1]} (zero-shot)", res_mt5),
