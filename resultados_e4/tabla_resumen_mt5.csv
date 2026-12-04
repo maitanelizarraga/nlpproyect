@@ -1,0 +1,3 @@
+modelo,tarea,n_textos,palabras_resumen_media,ratio_resumen_original,cifras_inventadas_pct,cobertura_cifras_pct,entidades_conservadas_pct,entidades_inventadas_pct,extractividad_pct,legibilidad_original,legibilidad_resumen
+mT5_multilingual_XLSum (zero-shot),resumen,615,21.985365853658536,0.369579333223847,21.59090909090909,9.031413612565444,22.278268179907524,65.86715867158672,16.46153846153846,38.76847013609623,61.2159598670348
+Linea base: primera frase del original,resumen,615,39.89918699186992,0.6569545740079047,0.0,66.8848167539267,62.58932324506095,0.6237006237006237,100.0,38.76847013609623,39.545565406742476

@@ -1,0 +1,47 @@
+{
+ "fecha": "2026-12-04T03:26:59",
+ "python": "3.12.3",
+ "torch": "2.6.0+cu124",
+ "gpu": true,
+ "ajustes": {
+  "etapa": "todo",
+  "saltar": [],
+  "rapido": false,
+  "forzar_e2": false,
+  "no_archivar": false,
+  "fase": "todo",
+  "sin_deep": false,
+  "sin_bert": false,
+  "sin_hp": false,
+  "sin_externo": false,
+  "variantes": null,
+  "semillas": 3,
+  "beam": 4,
+  "modos": [
+   "zero",
+   "few"
+  ],
+  "modelo_hf": "meta-llama/Llama-3.1-8B-Instruct",
+  "n_val": 100,
+  "n_test": 0,
+  "n_train": 0,
+  "epocas_lora": 1,
+  "batch_gen": 8,
+  "sin_cuant": false,
+  "modelo_resumen": "csebuetnlp/mT5_multilingual_XLSum",
+  "n_resumen": 0
+ },
+ "semillas": [
+  123,
+  7,
+  2024
+ ],
+ "tiempos_s": {
+  "humo e3": 450,
+  "humo e4": 114,
+  "humo resumen": 61,
+  "e3": 31580,
+  "e4": 4938,
+  "resumen": 901
+ }
+}

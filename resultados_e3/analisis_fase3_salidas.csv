@@ -1,5 +1,14 @@
 sistema,palabras_media,ratio_longitud_vs_ref,trigramas_repetidos_pct,cifras_conservadas_pct,entidades_conservadas_pct
 Baseline: copiar el original,66.5,1.07,1.15,100.0,100.0
 Baseline: vecino más cercano (TF-IDF),66.3,1.11,1.56,36.2,37.5
-"GRU+att+copia, Word2Vec propio fine-tuneado",58.6,0.97,0.0,64.5,60.9
+"GRU+att, embeddings aleatorios",52.4,0.9,0.0,20.8,33.0
+"GRU+att, Word2Vec propio congelado",55.5,0.92,0.0,30.8,39.4
+"GRU+att, Word2Vec propio fine-tuneado",56.3,0.94,0.0,33.1,36.8
+"GRU+att, spaCy congelado",53.0,0.91,0.0,22.5,30.8
+"GRU+att, spaCy fine-tuneado",55.1,0.95,0.0,23.6,31.6
+"GRU sin atención, Word2Vec propio fine-tuneado",46.1,0.79,0.0,18.4,26.9
+"GRU+att+copia, Word2Vec propio fine-tuneado",58.5,0.98,0.0,67.0,63.0
+"GRU+att, Word2Vec externo fine-tuneado",57.7,0.96,0.0,33.9,39.1
+"GRU+att, vocabulario ampliado, sin preentreno (control)",60.1,0.98,0.0,32.9,37.5
+"GRU+att, preentreno en dataset externo + fine-tuning",58.9,0.99,0.0,30.5,39.4
 Referencia (GPT-3.5 del corpus),64.8,1.0,1.2,83.8,65.8
