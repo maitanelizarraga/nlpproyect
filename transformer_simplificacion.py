@@ -25,6 +25,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 from transformers import (AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig,
                           Trainer, TrainingArguments, set_seed)
+from metricas import bleu as bleu_e3   # el MISMO BLEU que en la E3 (normaliza antes de calcular)
 
 # Carpeta de resultados de la E4. El orquestador (main.py) la cambia con E4_SALIDA en la prueba de humo.
 SALIDA_E4 = Path(os.environ.get("E4_SALIDA", "resultados_e4"))
@@ -143,7 +144,7 @@ def _numeros(texto):
 def evaluar(preds, refs, fuentes, nlp):
     """BLEU frente a la referencia (GPT-3.5), % de cifras y de entidades del ORIGINAL que se conservan,
     y longitud media en palabras. Son las mismas ideas que las metricas de la E3 (Cuadro 6.2)."""
-    bleu = sacrebleu.corpus_bleu(preds, [refs]).score
+    bleu = bleu_e3(preds, refs)
 
     n_cif = ok_cif = n_ent = ok_ent = 0
     for src, pred, doc in zip(fuentes, preds, nlp.pipe(fuentes, batch_size=32)):

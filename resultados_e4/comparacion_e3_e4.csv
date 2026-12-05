@@ -1,0 +1,15 @@
+etapa,modelo,bleu_test
+E4 (Llama),Llama-3.1-8B-Instruct (few),31.487284411354935
+E4 (Llama),Llama-3.1-8B-Instruct (zero),29.227258129936658
+E3 (GRU),Baseline: copiar el original,26.471716693130706
+E3 (GRU),"GRU+att+copia, Word2Vec propio fine-tuneado",24.083644809799257
+E3 (GRU),Baseline: vecino más cercano (TF-IDF),19.3009652084672
+E3 (GRU),"GRU+att, Word2Vec externo fine-tuneado",19.187446503481794
+E3 (GRU),"GRU+att, preentreno en dataset externo + fine-tuning",19.0041244094653
+E3 (GRU),"GRU+att, vocabulario ampliado, sin preentreno (control)",18.906962082436053
+E3 (GRU),"GRU+att, Word2Vec propio fine-tuneado",18.755910667496085
+E3 (GRU),"GRU+att, Word2Vec propio congelado",18.183392423513453
+E3 (GRU),"GRU+att, spaCy fine-tuneado",16.690079315971925
+E3 (GRU),"GRU+att, embeddings aleatorios",16.375013530521986
+E3 (GRU),"GRU+att, spaCy congelado",15.55150258959184
+E3 (GRU),"GRU sin atención, Word2Vec propio fine-tuneado",14.53478990530535
