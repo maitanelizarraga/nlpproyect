@@ -1,3 +1,4 @@
 modelo,familia,representacion,bleu_val,bleu_test,cifras_pct,entidades_pct,palabras_media,n_val,n_test,bleu_test_ic
 Llama-3.1-8B-Instruct (zero),Transformer (decoder-only),prompt,29.94457680500536,29.227258129936658,88.48167539267016,69.18873476250525,56.50731707317073,100,615,"[28.13, 30.43]"
 Llama-3.1-8B-Instruct (few),Transformer (decoder-only),prompt + 3 ejemplos,33.607834887460726,31.487284411354935,74.3455497382199,63.9344262295082,59.359349593495935,100,615,"[30.23, 32.66]"
+Llama-3.1-8B-Instruct (lora),Transformer (decoder-only),QLoRA,37.5593492103271,36.21526599566927,76.30890052356021,73.35014712063892,61.06991869918699,100,615
